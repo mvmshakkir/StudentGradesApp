@@ -1,0 +1,138 @@
+﻿@model StudentGradesApp.Models.Student
+@{
+    ViewData["Title"] = "Create Student";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+<div class="container py-4">
+
+    <!-- Back button -->
+    <div class="mb-3">
+        <a asp-action="Index" class="text-decoration-none small d-inline-flex align-items-center" style="color:#1D4ED8;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 1-.5.5H2.707l4.147 4.146a.5.5 0 0 1-.708.708l-5-5a.5.5 0 0 1 0-.708l5-5a.5.5 0 1 1 .708.708L2.707 7.5H14.5A.5.5 0 0 1 15 8z" />
+            </svg>
+            Back to Students
+        </a>
+    </div>
+
+    <div class="bg-white shadow rounded p-4">
+
+        <h2 class="mb-4 fw-semibold text-dark">Create Student</h2>
+
+        <form asp-action="Create" method="post" class="row g-4">
+            @Html.AntiForgeryToken()
+
+            <!-- Student Name -->
+            <div class="col-md-6">
+                <label asp-for="StudentName" class="form-label fw-medium">Student Name <span class="text-danger">*</span></label>
+                <input asp-for="StudentName" class="form-control form-control-sm" />
+                <span asp-validation-for="StudentName" class="text-danger small"></span>
+            </div>
+
+            <!-- Subject with inline creation -->
+            <div class="col-md-6">
+                <label asp-for="SubjectKey" class="form-label fw-medium">Subject <span class="text-danger">*</span></label>
+                <div class="input-group input-group-sm">
+                    <select asp-for="SubjectKey" asp-items="ViewBag.SubjectList" class="form-select form-select-sm" id="subjectSelect">
+                        <option value="">-- Select Subject --</option>
+                    </select>
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addSubjectModal">+</button>
+                </div>
+                <span asp-validation-for="SubjectKey" class="text-danger small"></span>
+            </div>
+
+            <!-- Grade -->
+            <div class="col-md-6">
+                <label asp-for="Grade" class="form-label fw-medium">Grade <span class="text-danger">*</span></label>
+                <input asp-for="Grade" type="number" min="0" max="100" class="form-control form-control-sm" />
+                <span asp-validation-for="Grade" class="text-danger small"></span>
+            </div>
+
+            <!-- Buttons -->
+            <div class="col-12 d-flex justify-content-end gap-2 mt-4">
+                <button type="submit" class="btn btn-primary btn-sm px-4">Save</button>
+                <a asp-action="Index" class="btn btn-secondary btn-sm px-4">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Add Subject Modal -->
+<div class="modal fade" id="addSubjectModal" tabindex="-1" aria-labelledby="addSubjectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addSubjectModalLabel">Add Subject</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="newSubjectName" class="form-control" placeholder="Subject Name">
+                <div id="subjectError" class="text-danger small mt-1"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="saveSubjectBtn" class="btn btn-primary btn-sm">Save</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Inline add subject
+       document.getElementById('saveSubjectBtn').addEventListener('click', function () {
+        let name = document.getElementById('newSubjectName').value.trim();
+        let errorDiv = document.getElementById('subjectError');
+        errorDiv.textContent = '';
+
+        if (!name) {
+            errorDiv.textContent = 'Subject name is required';
+            return;
+        }
+
+        fetch('@Url.Action("AddSubject")', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+            },
+            body: JSON.stringify(name)
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                let select = document.getElementById('subjectSelect');
+
+                // Remove any previous duplicate
+                Array.from(select.options).forEach(o => {
+                    if (o.text.toLowerCase() === name.toLowerCase()) o.remove();
+                });
+
+                // Add new option
+                let option = document.createElement('option');
+                option.value = data.subjectKey; // DB key
+                option.textContent = data.subjectName;
+                option.selected = true;
+                select.appendChild(option);
+
+                // Close modal
+                var modalEl = document.getElementById('addSubjectModal');
+                var modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                modal.hide();
+
+                document.getElementById('newSubjectName').value = '';
+            } else {
+                errorDiv.textContent = data.error;
+            }
+        });
+    });
+    
+</script>
+
+@section Scripts {
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+}
